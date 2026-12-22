@@ -435,7 +435,7 @@
       seen[key] = 1;
       qs.push(q);
     }
-    round = { qs:qs, i:0, correct:0, wrong:0, start:Date.now(), answered:false };
+    round = { qs:qs, i:0, correct:0, wrong:0, start:Date.now(), answered:false, log:[] };
     show("quiz");
     $("btn-next").classList.add("hidden");
     $("btn-submit").classList.remove("hidden");
@@ -496,6 +496,7 @@
     if (!d.ops[q.op]) d.ops[q.op] = [0,0];
     d.ops[q.op][1]++;
     if (val === ans) d.ops[q.op][0]++;
+    round.log.push({ op:q.op, ok: (val === ans) });
     save();
   }
 
@@ -537,6 +538,18 @@
 
   function quitRound(){
     if (tick){ clearInterval(tick); tick = null; }
+    // جولة اتلغت: اشيل إجاباتها عشان الأرقام تفضل متسقة مع عدد الجولات المكتملة
+    if (round && round.log && round.log.length){
+      var d = dayRec(todayStr());
+      for (var i=0;i<round.log.length;i++){
+        var e2 = round.log[i];
+        d.total = Math.max(0, d.total - 1);
+        if (e2.ok) d.correct = Math.max(0, d.correct - 1);
+        var o = d.ops[e2.op];
+        if (o){ o[1] = Math.max(0, o[1]-1); if (e2.ok) o[0] = Math.max(0, o[0]-1); }
+      }
+      save();
+    }
     round = null;
     show("home");
     renderLevels();
