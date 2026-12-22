@@ -121,15 +121,6 @@
   .pkrow .nm{font-weight:800;font-size:16px}
   .pkrow .sc{font-size:22px;font-weight:800;color:var(--brand-d)}
   .medal{font-size:22px;min-width:26px;text-align:center}
-  .camlist{display:grid;gap:10px;margin:14px 0}
-  .camrow{border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;background:#fcfaf6}
-  .camrow.bad{border-color:#f0c3bd;background:var(--bad-bg)}
-  .camrow.good{border-color:#bfe3d3;background:var(--ok-bg)}
-  .camrow .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-  .camrow .q{font-size:19px;font-weight:800;direction:rtl;unicode-bidi:plaintext}
-  .camrow .mark{font-size:18px;font-weight:800}
-  .camrow .det{font-size:14px;color:var(--mut);margin-top:4px}
-  .camrow .det b{color:var(--ink)}
   @media (max-width:360px){ .qtext{font-size:34px} .logo{font-size:30px} }
 </style>
 </head>
@@ -148,7 +139,6 @@
       <div class="levels" id="levels"></div>
       <button class="btn primary big" id="btn-start">يلا نبدأ</button>
       <button class="btn ghost big" id="btn-pk">تحدي بين طالبين (PK)</button>
-      <button class="btn ghost big" id="btn-camera">صوّر الواجب</button>
     </div>
 
     <div class="row2">
@@ -157,34 +147,6 @@
     </div>
 
     <footer class="foot">صحّحلي · من عمل محمد علي</footer>
-  </section>
-
-  <!-- ===== الكاميرا ===== -->
-  <section id="screen-camera" class="screen hidden">
-    <div class="topnav">
-      <span class="ttl">صحّح الواجب</span>
-      <button class="back" id="btn-cam-back">رجوع</button>
-    </div>
-
-    <div class="card" id="cam-start">
-      <p class="tag" style="margin:0 0 12px">صوّر صفحة الواجب، والتصحيح هيظهر لوحده.</p>
-      <button class="btn primary big" id="btn-cam-shoot">صوّر</button>
-      <input id="cam-file" type="file" accept="image/*" capture="environment" class="hidden">
-    </div>
-
-    <div class="card hidden" id="cam-loading">
-      <p class="tag" id="cam-loading-text" style="margin:0">بنقرا الصورة… ممكن تاخد نص دقيقة.</p>
-      <div class="progressbar" style="margin-top:12px"><i style="width:65%"></i></div>
-    </div>
-
-    <div class="card hidden" id="cam-result">
-      <div class="stats">
-        <div class="stat wide"><div class="v" id="cam-score">—</div><div class="k">صح من إجمالي المسائل</div></div>
-      </div>
-      <div id="cam-list" class="camlist"></div>
-      <p class="tag" id="cam-note" style="margin:0 0 6px"></p>
-      <button class="btn primary big" id="btn-cam-again">صورة تانية</button>
-    </div>
   </section>
 
   <!-- ===== دور اللاعب التاني ===== -->
@@ -472,7 +434,7 @@
   }
 
   /* ---------- الشاشات ---------- */
-  var screens = ["home","camera","pkturn","pkresult","quiz","result","progress","report"];
+  var screens = ["home","pkturn","pkresult","quiz","result","progress","report"];
   function show(name){
     for (var i=0;i<screens.length;i++){
       $("screen-"+screens[i]).classList.toggle("hidden", screens[i]!==name);
@@ -712,113 +674,6 @@
     renderLevels();
   }
 
-  /* ---------- الكاميرا ---------- */
-  var CAM_ENDPOINT = "https://script.google.com/macros/s/AKfycbxHJUFj5pd2ZBNbN_0dY1PDKXQK9ovqbbQvJHsH05zlIV4t4SjMRC8eNKX-Y6p6Xngo/exec";
-
-  function openCamera(){
-    $("cam-start").classList.remove("hidden");
-    $("cam-loading").classList.add("hidden");
-    $("cam-result").classList.add("hidden");
-    $("cam-file").value = "";
-    show("camera");
-  }
-
-  function shrinkImage(file, maxSide){
-    return new Promise(function(resolve, reject){
-      var reader = new FileReader();
-      reader.onload = function(){
-        var img = new Image();
-        img.onload = function(){
-          var w = img.width, h = img.height, sc = Math.min(1, maxSide / Math.max(w, h));
-          var cw = Math.round(w * sc), ch = Math.round(h * sc);
-          var cv = document.createElement("canvas");
-          cv.width = cw; cv.height = ch;
-          cv.getContext("2d").drawImage(img, 0, 0, cw, ch);
-          var data = cv.toDataURL("image/jpeg", 0.82);
-          resolve({ data: data.split(",")[1], mime: "image/jpeg" });
-        };
-        img.onerror = reject;
-        img.src = reader.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function arText(t){
-    return String(t == null ? "" : t).replace(/\d/g, function(d){ return AR[+d]; });
-  }
-
-  function showCamResults(res){
-    var list = $("cam-list");
-    list.innerHTML = "";
-    var problems = (res && res.problems) || [];
-    var good = 0;
-    for (var i=0;i<problems.length;i++){
-      var p = problems[i];
-      if (p.ok) good++;
-      var row = document.createElement("div");
-      row.className = "camrow " + (p.ok ? "good" : "bad");
-      var html = '<div class="top"><span class="q">' + escapeHtml(arText(p.q)) + '</span>' +
-                 '<span class="mark">' + (p.ok ? "صح ✅" : "غلط ❌") + '</span></div>';
-      if (!p.ok){
-        html += '<div class="det">إجابتك: <b>' + escapeHtml(arText(p.student_answer) || "—") + '</b> · الصح: <b>' +
-                escapeHtml(arText(p.correct_answer) || "—") + '</b></div>';
-        if (p.note) html += '<div class="det">' + escapeHtml(arText(p.note)) + '</div>';
-      } else {
-        html += '<div class="det">إجابتك: <b>' + escapeHtml(arText(p.student_answer)) + '</b></div>';
-      }
-      row.innerHTML = html;
-      list.appendChild(row);
-    }
-    $("cam-score").textContent = toAr(good) + " / " + toAr(problems.length);
-    $("cam-note").textContent = (res && res.note) ? res.note : (problems.length ? "" : "مفيش مسائل واضحة في الصورة. جرّب صورة أوضح.");
-    $("cam-start").classList.add("hidden");
-    $("cam-loading").classList.add("hidden");
-    $("cam-result").classList.remove("hidden");
-  }
-
-  function camError(msg){
-    $("cam-start").classList.remove("hidden");
-    $("cam-loading").classList.add("hidden");
-    $("cam-result").classList.add("hidden");
-    var p = document.createElement("p");
-    p.className = "tag";
-    p.style.color = "var(--bad)";
-    p.style.margin = "10px 0 0";
-    p.textContent = msg;
-    var old = $("cam-start").querySelector(".camerr");
-    if (old) old.remove();
-    p.className = "tag camerr";
-    p.style.color = "var(--bad)";
-    $("cam-start").appendChild(p);
-  }
-
-  function sendPhoto(file){
-    if (!CAM_ENDPOINT || CAM_ENDPOINT.indexOf("http") !== 0){
-      camError("التصحيح بالكاميرا لسه مش متفعّل.");
-      return;
-    }
-    $("cam-start").classList.add("hidden");
-    $("cam-result").classList.add("hidden");
-    $("cam-loading").classList.remove("hidden");
-    shrinkImage(file, 1400).then(function(img){
-      return fetch(CAM_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ image: img.data, mime: img.mime })
-      });
-    }).then(function(r){ return r.json(); }).then(function(res){
-      if (res && res.error){
-        camError("مش قادر أقرا الصورة دلوقتي (" + res.error + "). جرّب تاني.");
-        return;
-      }
-      showCamResults(res);
-    }).catch(function(){
-      camError("النت مش واصل. جرّب تاني بعد شوية.");
-    });
-  }
-
   /* ---------- تقدمي ---------- */
   function renderProgress(){
     var t = totals();
@@ -927,14 +782,6 @@
   /* ---------- ربط الأزرار ---------- */
   $("btn-start").addEventListener("click", startRound);
   $("btn-pk").addEventListener("click", openPK);
-  $("btn-camera").addEventListener("click", openCamera);
-  $("btn-cam-back").addEventListener("click", function(){ show("home"); renderLevels(); });
-  $("btn-cam-shoot").addEventListener("click", function(){ $("cam-file").click(); });
-  $("btn-cam-again").addEventListener("click", openCamera);
-  $("cam-file").addEventListener("change", function(e){
-    var f = e.target.files && e.target.files[0];
-    if (f) sendPhoto(f);
-  });
   $("btn-pk-go").addEventListener("click", beginQuiz);
   $("btn-pk-again").addEventListener("click", startPK);
   $("btn-pk-home").addEventListener("click", function(){ show("home"); renderLevels(); });
