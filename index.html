@@ -104,6 +104,23 @@
   .topnav .back{background:#fff;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-weight:700;color:var(--ink);padding:10px 14px;cursor:pointer;min-height:44px}
   .topnav .ttl{font-weight:800;font-size:18px;color:var(--brand-d)}
   .empty{color:var(--mut);font-size:14.5px;text-align:center;padding:10px 0}
+  .btn.ghost.big{margin-top:10px;font-size:17px}
+  .fl{display:block;font-weight:700;font-size:14.5px;margin:0 0 12px}
+  .fl input{display:block;width:100%;margin-top:6px;font-size:19px;font-weight:700;text-align:right;
+    padding:11px 12px;border:2px solid var(--line);border-radius:14px;background:#fcfaf6;color:var(--ink);outline:none}
+  .fl input:focus{border-color:var(--brand);background:#fff}
+  .pkbar{display:flex;gap:8px;margin:2px 0 10px}
+  .pkbar .p{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:7px 8px;
+    text-align:center;font-size:13.5px;font-weight:700;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pkbar .p.on{border-color:var(--brand);background:#f0f9fb;color:var(--brand-d)}
+  .pkbar .p .s{display:block;font-size:19px;color:var(--brand-d)}
+  .pkfinal{display:grid;gap:10px}
+  .pkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);
+    border-radius:14px;padding:12px 14px;background:#fcfaf6}
+  .pkrow.win{border-color:var(--gold);background:#fdf7e6}
+  .pkrow .nm{font-weight:800;font-size:16px}
+  .pkrow .sc{font-size:22px;font-weight:800;color:var(--brand-d)}
+  .medal{font-size:22px;min-width:26px;text-align:center}
   @media (max-width:360px){ .qtext{font-size:34px} .logo{font-size:30px} }
 </style>
 </head>
@@ -121,6 +138,7 @@
       <h2 class="h2">اختار الصف</h2>
       <div class="levels" id="levels"></div>
       <button class="btn primary big" id="btn-start">يلا نبدأ</button>
+      <button class="btn ghost big" id="btn-pk">تحدي بين طالبين (PK)</button>
     </div>
 
     <div class="row2">
@@ -131,8 +149,47 @@
     <footer class="foot">صحّحلي · من عمل محمد علي</footer>
   </section>
 
+  <!-- ===== إعداد التحدي ===== -->
+  <section id="screen-pksetup" class="screen hidden">
+    <div class="topnav">
+      <span class="ttl">تحدي بين طالبين</span>
+      <button class="back" id="btn-pk-back">رجوع</button>
+    </div>
+    <div class="card">
+      <p class="tag" style="margin:0 0 12px">الاتنين بيجاوبوا نفس الـ١٠ أسئلة، كل واحد في دوره، وبعدها بنقارن.</p>
+      <label class="fl">اسم الطالب الأول<input id="pk-n1" type="text" maxlength="14" placeholder="محمد"></label>
+      <label class="fl">اسم الطالب التاني<input id="pk-n2" type="text" maxlength="14" placeholder="علي"></label>
+      <p class="tag" id="pk-level-note" style="margin:0"></p>
+      <button class="btn primary big" id="btn-pk-start">ابدأ التحدي</button>
+      <p class="tag" style="margin:10px 0 0;font-size:12.5px">التحدي مش بيتحسب في شاشة «تقدمي».</p>
+    </div>
+    <footer class="foot">صحّحلي · من عمل محمد علي</footer>
+  </section>
+
+  <!-- ===== دور اللاعب التاني ===== -->
+  <section id="screen-pkturn" class="screen hidden">
+    <div class="card qcard">
+      <p class="tag" style="margin:0">الدور على</p>
+      <div class="qtext" id="pk-turn-name" style="font-size:30px;margin:6px 0 10px">—</div>
+      <p class="tag" id="pk-turn-sub" style="margin:0 0 4px"></p>
+      <button class="btn primary big" id="btn-pk-go">أنا جاهز</button>
+    </div>
+  </section>
+
+  <!-- ===== نتيجة التحدي ===== -->
+  <section id="screen-pkresult" class="screen hidden">
+    <div class="topnav"><span class="ttl">نتيجة التحدي</span></div>
+    <div class="card">
+      <div class="pkfinal" id="pk-final"></div>
+      <p class="empty" id="pk-note" style="margin-top:14px"></p>
+      <button class="btn primary big" id="btn-pk-again">تحدي تاني</button>
+      <button class="btn ghost" id="btn-pk-home" style="margin-top:10px">رجوع للبداية</button>
+    </div>
+  </section>
+
   <!-- ===== الجولة ===== -->
   <section id="screen-quiz" class="screen hidden">
+    <div class="pkbar hidden" id="pk-bar"></div>
     <div class="qbar">
       <span id="q-count">سؤال ١ من ١٠</span>
       <span id="q-timer">٠٠:٠٠</span>
@@ -394,7 +451,7 @@
   }
 
   /* ---------- الشاشات ---------- */
-  var screens = ["home","quiz","result","progress","report"];
+  var screens = ["home","pksetup","pkturn","pkresult","quiz","result","progress","report"];
   function show(name){
     for (var i=0;i<screens.length;i++){
       $("screen-"+screens[i]).classList.toggle("hidden", screens[i]!==name);
@@ -425,7 +482,7 @@
   /* ---------- الجولة ---------- */
   var round = null, tick = null;
 
-  function startRound(){
+  function buildQs(){
     var qs = [], seen = {}, guard = 0;
     while (qs.length < 10 && guard < 500){
       guard++;
@@ -435,10 +492,20 @@
       seen[key] = 1;
       qs.push(q);
     }
-    round = { qs:qs, i:0, correct:0, wrong:0, start:Date.now(), answered:false, log:[] };
+    return qs;
+  }
+
+  function escapeHtml(t){
+    return String(t).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function beginQuiz(){
     show("quiz");
     $("btn-next").classList.add("hidden");
     $("btn-submit").classList.remove("hidden");
+    if (tick){ clearInterval(tick); }
     tick = setInterval(function(){
       $("q-timer").textContent = mmss((Date.now()-round.start)/1000);
     }, 1000);
@@ -446,9 +513,73 @@
     renderQ();
   }
 
+  function startRound(){
+    round = { qs:buildQs(), i:0, correct:0, wrong:0, start:Date.now(), answered:false, log:[], pk:null };
+    beginQuiz();
+  }
+
+  /* ---------- التحدي (PK) ---------- */
+  function startPK(){
+    var n1 = ($("pk-n1").value || "").trim() || "الطالب الأول";
+    var n2 = ($("pk-n2").value || "").trim() || "الطالب التاني";
+    if (n1 === n2) n2 = n2 + " التاني";
+    round = { qs:buildQs(), i:0, correct:0, wrong:0, start:Date.now(), answered:false, log:[],
+              pk:{ names:[n1,n2], scores:[0,0], cur:0 } };
+    renderPKBar();
+    beginQuiz();
+  }
+
+  function renderPKBar(){
+    var bar = $("pk-bar");
+    if (!round || !round.pk){ bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+    bar.classList.remove("hidden");
+    var html = "";
+    for (var i=0;i<2;i++){
+      html += '<div class="p' + (round.pk.cur===i ? " on" : "") + '">' +
+              '<span class="nm">' + escapeHtml(round.pk.names[i]) + '</span>' +
+              '<span class="s">' + toAr(round.pk.scores[i]) + '</span></div>';
+    }
+    bar.innerHTML = html;
+  }
+
+  function openPK(){
+    $("pk-level-note").textContent = "المستوى: " + levelById(state.level).name + " (غيّره من الشاشة الأولى)";
+    show("pksetup");
+  }
+
+  function pkNextTurn(){
+    round.pk.cur = 1;
+    round.i = 0;
+    round.start = Date.now();
+    $("pk-turn-name").textContent = round.pk.names[1];
+    $("pk-turn-sub").textContent = round.pk.names[0] + " خد " + toAr(round.pk.scores[0]) + " من " + toAr(round.qs.length) + ".";
+    show("pkturn");
+  }
+
+  function pkEnd(){
+    if (tick){ clearInterval(tick); tick = null; }
+    var s = round.pk.scores, n = round.pk.names;
+    var win = (s[0] === s[1]) ? -1 : (s[0] > s[1] ? 0 : 1);
+    var html = "";
+    for (var i=0;i<2;i++){
+      html += '<div class="pkrow' + (win===i ? " win" : "") + '">' +
+              '<span class="nm">' + escapeHtml(n[i]) + '</span>' +
+              '<span class="sc">' + toAr(s[i]) + ' / ' + toAr(round.qs.length) + '</span>' +
+              '<span class="medal">' + (win===i ? "🥇" : "") + '</span></div>';
+    }
+    $("pk-final").innerHTML = html;
+    var note;
+    if (win === -1) note = "تعادل " + toAr(s[0]) + " لكل واحد. جولة فاصلة؟";
+    else note = "الفايز " + n[win] + " بفارق " + toAr(Math.abs(s[0]-s[1])) + " سؤال. " +
+                n[1-win] + " ياخد جولة كمان ويحاول يعوّض.";
+    $("pk-note").textContent = note;
+    show("pkresult");
+  }
+
   function renderQ(){
     var q = round.qs[round.i];
     round.answered = false;
+    renderPKBar();
     $("q-count").textContent = "سؤال " + toAr(round.i+1) + " من " + toAr(round.qs.length);
     $("q-bar").style.width = ((round.i)/round.qs.length*100) + "%";
     $("q-text").textContent = qText(q);
@@ -489,6 +620,11 @@
                      '<span class="why">' + explain(q).replace(/\n/g, "<br>") + "</span>";
       $("btn-next").textContent = "فهمت، السؤال اللي بعده";
     }
+    if (round.pk){
+      if (val === ans) round.pk.scores[round.pk.cur]++;
+      renderPKBar();
+      return;
+    }
     // سجّل الإجابة في يوم النهارده
     var d = dayRec(todayStr());
     d.total++;
@@ -502,7 +638,13 @@
 
   function nextQ(){
     round.i++;
-    if (round.i >= round.qs.length){ endRound(); return; }
+    if (round.i >= round.qs.length){
+      if (round.pk){
+        if (round.pk.cur === 0){ pkNextTurn(); return; }
+        pkEnd(); return;
+      }
+      endRound(); return;
+    }
     renderQ();
   }
 
@@ -662,6 +804,12 @@
 
   /* ---------- ربط الأزرار ---------- */
   $("btn-start").addEventListener("click", startRound);
+  $("btn-pk").addEventListener("click", openPK);
+  $("btn-pk-back").addEventListener("click", function(){ show("home"); renderLevels(); });
+  $("btn-pk-start").addEventListener("click", startPK);
+  $("btn-pk-go").addEventListener("click", beginQuiz);
+  $("btn-pk-again").addEventListener("click", startPK);
+  $("btn-pk-home").addEventListener("click", function(){ show("home"); renderLevels(); });
   $("btn-submit").addEventListener("click", submit);
   $("btn-next").addEventListener("click", nextQ);
   $("btn-quit").addEventListener("click", quitRound);
