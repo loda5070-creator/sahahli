@@ -149,23 +149,6 @@
     <footer class="foot">صحّحلي · من عمل محمد علي</footer>
   </section>
 
-  <!-- ===== إعداد التحدي ===== -->
-  <section id="screen-pksetup" class="screen hidden">
-    <div class="topnav">
-      <span class="ttl">تحدي بين طالبين</span>
-      <button class="back" id="btn-pk-back">رجوع</button>
-    </div>
-    <div class="card">
-      <p class="tag" style="margin:0 0 12px">الاتنين بيجاوبوا نفس الـ١٠ أسئلة، كل واحد في دوره، وبعدها بنقارن.</p>
-      <label class="fl">اسم الطالب الأول<input id="pk-n1" type="text" maxlength="14" placeholder="محمد"></label>
-      <label class="fl">اسم الطالب التاني<input id="pk-n2" type="text" maxlength="14" placeholder="علي"></label>
-      <p class="tag" id="pk-level-note" style="margin:0"></p>
-      <button class="btn primary big" id="btn-pk-start">ابدأ التحدي</button>
-      <p class="tag" style="margin:10px 0 0;font-size:12.5px">التحدي مش بيتحسب في شاشة «تقدمي».</p>
-    </div>
-    <footer class="foot">صحّحلي · من عمل محمد علي</footer>
-  </section>
-
   <!-- ===== دور اللاعب التاني ===== -->
   <section id="screen-pkturn" class="screen hidden">
     <div class="card qcard">
@@ -451,7 +434,7 @@
   }
 
   /* ---------- الشاشات ---------- */
-  var screens = ["home","pksetup","pkturn","pkresult","quiz","result","progress","report"];
+  var screens = ["home","pkturn","pkresult","quiz","result","progress","report"];
   function show(name){
     for (var i=0;i<screens.length;i++){
       $("screen-"+screens[i]).classList.toggle("hidden", screens[i]!==name);
@@ -520,11 +503,8 @@
 
   /* ---------- التحدي (PK) ---------- */
   function startPK(){
-    var n1 = ($("pk-n1").value || "").trim() || "الطالب الأول";
-    var n2 = ($("pk-n2").value || "").trim() || "الطالب التاني";
-    if (n1 === n2) n2 = n2 + " التاني";
     round = { qs:buildQs(), i:0, correct:0, wrong:0, start:Date.now(), answered:false, log:[],
-              pk:{ names:[n1,n2], scores:[0,0], cur:0 } };
+              pk:{ names:["لاعب ١","لاعب ٢"], scores:[0,0], cur:0 } };
     renderPKBar();
     beginQuiz();
   }
@@ -542,10 +522,7 @@
     bar.innerHTML = html;
   }
 
-  function openPK(){
-    $("pk-level-note").textContent = "المستوى: " + levelById(state.level).name + " (غيّره من الشاشة الأولى)";
-    show("pksetup");
-  }
+  function openPK(){ startPK(); }
 
   function pkNextTurn(){
     round.pk.cur = 1;
@@ -805,8 +782,6 @@
   /* ---------- ربط الأزرار ---------- */
   $("btn-start").addEventListener("click", startRound);
   $("btn-pk").addEventListener("click", openPK);
-  $("btn-pk-back").addEventListener("click", function(){ show("home"); renderLevels(); });
-  $("btn-pk-start").addEventListener("click", startPK);
   $("btn-pk-go").addEventListener("click", beginQuiz);
   $("btn-pk-again").addEventListener("click", startPK);
   $("btn-pk-home").addEventListener("click", function(){ show("home"); renderLevels(); });
