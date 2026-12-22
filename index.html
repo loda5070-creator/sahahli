@@ -173,7 +173,7 @@
     </div>
 
     <div class="card hidden" id="cam-loading">
-      <p class="tag" id="cam-loading-text" style="margin:0">بنقرا الصورة…</p>
+      <p class="tag" id="cam-loading-text" style="margin:0">بنقرا الصورة… ممكن تاخد نص دقيقة.</p>
       <div class="progressbar" style="margin-top:12px"><i style="width:65%"></i></div>
     </div>
 
@@ -745,6 +745,10 @@
     });
   }
 
+  function arText(t){
+    return String(t == null ? "" : t).replace(/\d/g, function(d){ return AR[+d]; });
+  }
+
   function showCamResults(res){
     var list = $("cam-list");
     list.innerHTML = "";
@@ -755,14 +759,14 @@
       if (p.ok) good++;
       var row = document.createElement("div");
       row.className = "camrow " + (p.ok ? "good" : "bad");
-      var html = '<div class="top"><span class="q">' + escapeHtml(p.q || "") + '</span>' +
+      var html = '<div class="top"><span class="q">' + escapeHtml(arText(p.q)) + '</span>' +
                  '<span class="mark">' + (p.ok ? "صح ✅" : "غلط ❌") + '</span></div>';
       if (!p.ok){
-        html += '<div class="det">إجابتك: <b>' + escapeHtml(p.student_answer || "—") + '</b> · الصح: <b>' +
-                escapeHtml(p.correct_answer || "—") + '</b></div>';
-        if (p.note) html += '<div class="det">' + escapeHtml(p.note) + '</div>';
+        html += '<div class="det">إجابتك: <b>' + escapeHtml(arText(p.student_answer) || "—") + '</b> · الصح: <b>' +
+                escapeHtml(arText(p.correct_answer) || "—") + '</b></div>';
+        if (p.note) html += '<div class="det">' + escapeHtml(arText(p.note)) + '</div>';
       } else {
-        html += '<div class="det">إجابتك: <b>' + escapeHtml(p.student_answer || "") + '</b></div>';
+        html += '<div class="det">إجابتك: <b>' + escapeHtml(arText(p.student_answer)) + '</b></div>';
       }
       row.innerHTML = html;
       list.appendChild(row);
