@@ -94,7 +94,7 @@
   .op .pct{text-align:left;color:var(--mut);font-variant-numeric:tabular-nums}
 
   .report{
-    width:100%;min-height:190px;font:inherit;font-size:14.5px;line-height:1.9;
+    width:100%;min-height:150px;font:inherit;font-size:14px;line-height:1.9;
     background:#fcfaf6;border:1px solid var(--line);border-radius:14px;padding:12px;
     color:var(--ink);resize:vertical;white-space:pre-wrap;
   }
@@ -618,9 +618,14 @@
     return lines.join("\n");
   }
   function showReport(){
-    $("report-text").value = buildReport();
+    var ta = $("report-text");
+    ta.value = buildReport();
     $("copy-msg").textContent = "";
     show("report");
+    try{
+      ta.style.height = "auto";
+      ta.style.height = Math.min(ta.scrollHeight + 8, 520) + "px";
+    }catch(e){}
   }
   function copyReport(){
     var txt = $("report-text").value;
